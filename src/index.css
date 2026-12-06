@@ -1,0 +1,128 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Ambient Mesh Orbs for True Frosted Glass Refraction */
+.glass-mesh-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.glass-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.42;
+}
+html:not(.dark) .glass-orb {
+  opacity: 0.28;
+}
+.glass-orb-1 { width: 460px; height: 460px; top: -110px; left: 12%; background: radial-gradient(circle, #3b82f6, transparent 70%); }
+.glass-orb-2 { width: 520px; height: 520px; top: 22%; right: -80px; background: radial-gradient(circle, #8b5cf6, transparent 70%); }
+.glass-orb-3 { width: 440px; height: 440px; bottom: -120px; left: 32%; background: radial-gradient(circle, #06b6d4, transparent 70%); }
+
+@layer utilities {
+  .glass-card {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.48));
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 0 8px 32px -8px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+  .dark .glass-card {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.56), rgba(15, 23, 42, 0.42));
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12px 36px -10px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  .glass-chrome {
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-color: rgba(255, 255, 255, 0.6);
+  }
+  .dark .glass-chrome {
+    background: rgba(11, 17, 32, 0.62);
+    border-color: rgba(255, 255, 255, 0.10);
+  }
+  .glass-hero {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.76), rgba(30, 27, 75, 0.58));
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 24px 60px -16px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Cursor Flashlight Hover Effect */
+#cursor-flashlight {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 45;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(380px circle at var(--fx, 50%) var(--fy, 50%), rgba(99, 102, 241, 0.14), rgba(139, 92, 246, 0.06) 40%, transparent 72%);
+}
+html:not(.dark) #cursor-flashlight {
+  background: radial-gradient(380px circle at var(--fx, 50%) var(--fy, 50%), rgba(79, 70, 229, 0.10), rgba(124, 58, 237, 0.04) 40%, transparent 72%);
+}
+.glass-card {
+  position: relative;
+  overflow: hidden;
+}
+.glass-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(129, 140, 248, 0.22), rgba(167, 139, 250, 0.08) 45%, transparent 75%);
+  z-index: 0;
+}
+.glass-card:hover::before {
+  opacity: 1;
+}
+.glass-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Global Button Click Ripple Effect */
+button {
+  position: relative;
+  overflow: hidden;
+}
+.btn-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  transform: scale(0);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(165, 180, 252, 0.32) 60%, transparent 100%);
+  animation: rippleExpand 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 20;
+}
+html:not(.dark) .btn-ripple {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.38) 0%, rgba(139, 92, 246, 0.18) 60%, transparent 100%);
+}
+@keyframes rippleExpand {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cursor-flashlight, .glass-card::before, .btn-ripple {
+    display: none !important;
+  }
+}
