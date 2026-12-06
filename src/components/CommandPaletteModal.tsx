@@ -9,15 +9,24 @@ import {
   Columns2,
   X,
   CornerDownLeft,
+  Wrench,
+  Cpu,
+  Grid,
+  BookMarked,
+  Youtube,
+  Sigma,
+  Binary,
 } from 'lucide-react';
 import { AcademicResource, NavSection } from '../types';
 import { SUBJECTS } from '../data/resources';
+import { ActiveToolkitId } from './ToolsHubView';
 
 interface CommandPaletteModalProps {
   open: boolean;
   resources: AcademicResource[];
   onClose: () => void;
   onNavigate: (section: NavSection) => void;
+  onOpenToolkit: (tool: ActiveToolkitId) => void;
   onOpenResource: (resource: AcademicResource) => void;
   onSelectSubject: (subjectCode: string) => void;
   onOpenCompare: () => void;
@@ -37,6 +46,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   resources,
   onClose,
   onNavigate,
+  onOpenToolkit,
   onOpenResource,
   onSelectSubject,
   onOpenCompare,
@@ -100,6 +110,116 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         },
       },
       {
+        id: 'tool-hub',
+        group: 'Tools',
+        title: 'Engineering & Study Toolkit Hub',
+        subtitle: 'Matrix, K-Map, Logic Gates, Numerical Methods, Formula Sheet & Focus YouTube',
+        icon: <Wrench className="w-4 h-4 text-indigo-500" />,
+        action: () => {
+          onOpenToolkit(null);
+          onClose();
+        },
+      },
+      {
+        id: 'tool-formula-sheet',
+        group: 'Tools',
+        title: 'Formula Sheet Builder',
+        subtitle: 'Build and print a one-page exam cheat sheet',
+        icon: <BookMarked className="w-4 h-4 text-indigo-500" />,
+        action: () => {
+          onOpenToolkit('formula-sheet');
+          onClose();
+        },
+      },
+      {
+        id: 'tool-focus-youtube',
+        group: 'Tools',
+        title: 'Focus YouTube Workspace',
+        subtitle: 'Distraction-free lecture player with ambient sound & notes',
+        icon: <Youtube className="w-4 h-4 text-rose-500" />,
+        action: () => {
+          onOpenToolkit('focus-youtube');
+          onClose();
+        },
+      },
+      {
+        id: 'tool-matrix',
+        group: 'Tools',
+        title: 'Matrix Calculator',
+        subtitle: 'Determinant, inverse, rank, RREF & eigenvalues with steps',
+        icon: <Calculator className="w-4 h-4 text-indigo-500" />,
+        action: () => {
+          onOpenToolkit('matrix');
+          onClose();
+        },
+      },
+      {
+        id: 'tool-numerical',
+        group: 'Tools',
+        title: 'Numerical Methods Solver',
+        subtitle: "Newton-Raphson, Bisection, Simpson's 1/3 & Trapezoidal rule",
+        icon: <Sigma className="w-4 h-4 text-indigo-500" />,
+        action: () => {
+          onOpenToolkit('numerical');
+          onClose();
+        },
+      },
+      {
+        id: 'tool-number-converter',
+        group: 'Tools',
+        title: 'Number System Converter',
+        subtitle: "Binary, Octal, Decimal, Hex & Two's Complement converter",
+        icon: <Binary className="w-4 h-4 text-indigo-500" />,
+        action: () => {
+          onOpenToolkit('number-converter');
+          onClose();
+        },
+      },
+      {
+        id: 'tool-kmap',
+        group: 'Tools',
+        title: 'K-Map Solver (2–4 Variables)',
+        subtitle: 'Interactive Karnaugh map with prime implicant groups & SOP/POS',
+        icon: <Grid className="w-4 h-4 text-indigo-500" />,
+        action: () => {
+          onOpenToolkit('kmap');
+          onClose();
+        },
+      },
+      {
+        id: 'tool-logic-gates',
+        group: 'Tools',
+        title: 'Logic Gate Simulator',
+        subtitle: 'Interactive AND, OR, NOT, NAND, NOR, XOR, XNOR circuit visualizer',
+        icon: <Cpu className="w-4 h-4 text-indigo-500" />,
+        action: () => {
+          onOpenToolkit('logic-gates');
+          onClose();
+        },
+      },
+      {
+        id: 'tool-binary-ops',
+        group: 'Tools',
+        title: 'Binary & Bitwise Operations',
+        subtitle: 'Bit-aligned AND, OR, XOR, ADD, SUB & shift calculator',
+        icon: <Binary className="w-4 h-4 text-indigo-500" />,
+        action: () => {
+          onOpenToolkit('binary-ops');
+          onClose();
+        },
+      },
+      {
+        id: 'tool-truth-table',
+        group: 'Tools',
+        title: 'Truth Table & Boolean Simplifier',
+        subtitle: 'Expression to truth table, minterms Σm, maxterms ΠM & SOP/POS',
+        icon: <Grid className="w-4 h-4 text-indigo-500" />,
+        action: () => {
+          onOpenToolkit('truth-table');
+          onClose();
+        },
+      },
+      {
         id: 'tool-timetable',
         group: 'Tools',
         title: 'Class Timetable (CSE IT AO1)',
@@ -145,7 +265,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         `${item.title} ${item.subtitle} ${item.group}`.toLowerCase().includes(q)
       )
       .slice(0, 15);
-  }, [query, resources, onClose, onNavigate, onOpenCompare, onOpenResource, onSelectSubject]);
+  }, [query, resources, onClose, onNavigate, onOpenToolkit, onOpenCompare, onOpenResource, onSelectSubject]);
 
   useEffect(() => {
     setSelectedIdx(0);

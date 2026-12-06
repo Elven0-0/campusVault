@@ -146,6 +146,31 @@ export const ExamPrepView: React.FC<ExamPrepViewProps> = ({
     return Math.max(1, Math.ceil(subjectStats.remainingCount / days));
   }, [nearestSubjectExam, subjectStats.remainingCount]);
 
+  // Day-by-Day Backlog Plan distributing unmastered topics evenly across remaining days
+  const backlogSchedule = useMemo(() => {
+    const remainingTopics = currentSyllabus.units.flatMap((u) =>
+      u.topics
+        .filter((t) => mastery[t.id] !== 'mastered')
+        .map((t) => ({ unit: u.unitNumber, title: t.title, weightage: t.weightage }))
+    );
+    if (remainingTopics.length === 0) return [];
+    const availableDays = nearestSubjectExam
+      ? Math.max(1, Math.min(14, getDaysUntil(nearestSubjectExam.date)))
+      : Math.min(7, remainingTopics.length);
+    const totalDays = Math.min(availableDays, remainingTopics.length);
+    const perDay = Math.ceil(remainingTopics.length / totalDays);
+    const plan: Array<{ dayIndex: number; dateLabel: string; topics: typeof remainingTopics }> = [];
+    for (let d = 0; d < totalDays; d++) {
+      const slice = remainingTopics.slice(d * perDay, (d + 1) * perDay);
+      if (slice.length === 0) break;
+      const dt = new Date();
+      dt.setDate(dt.getDate() + d);
+      const dateLabel = dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      plan.push({ dayIndex: d + 1, dateLabel, topics: slice });
+    }
+    return plan;
+  }, [currentSyllabus, mastery, nearestSubjectExam]);
+
   const handleAddExam = (e: React.FormEvent) => {
     e.preventDefault();
     if (!examTitle.trim() || !examDate) return;
@@ -553,16 +578,49 @@ export const ExamPrepView: React.FC<ExamPrepViewProps> = ({
             )}
           </div>
 
+          {/* Day-by-Day Backlog Plan */}
           <div className="rounded-2xl p-5 glass-card space-y-3">
-            <div className="flex items-center gap-2">
-              <Target className="w-4 h-4 text-indigo-500" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                How PYQ Frequency Works
-              </h3>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Target className="w-4 h-4 text-indigo-500" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Day-by-Day Backlog Plan
+                </h3>
+              </div>
+              <span className="text-[11px] font-mono text-slate-500">
+                {subjectStats.remainingCount} left
+              </span>
             </div>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Every syllabus topic is cross-checked against all stored {currentSubjectMeta.shortName} past papers in CampusVault. Start with High Priority topics that appear most frequently, then open the linked paper directly.
-            </p>
+
+            {backlogSchedule.length === 0 ? (
+              <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                All {currentSubjectMeta.shortName} topics are mastered! Ready for timed PYQ practice.
+              </p>
+            ) : (
+              <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                {backlogSchedule.map((day) => (
+                  <div
+                    key={day.dayIndex}
+                    className="p-3 rounded-xl bg-slate-100/70 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between text-[11px] font-mono">
+                      <span className="font-bold text-indigo-600 dark:text-cyan-400">
+                        Day {day.dayIndex} · {day.dateLabel}
+                      </span>
+                      <span className="text-slate-500">{day.topics.length} topic{day.topics.length > 1 ? 's' : ''}</span>
+                    </div>
+                    <ul className="space-y-1">
+                      {day.topics.map((t, idx) => (
+                        <li key={idx} className="text-xs text-slate-700 dark:text-slate-300 leading-snug">
+                          <span className="font-mono text-[10px] text-slate-400 mr-1.5">U{t.unit}</span>
+                          {t.title}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
       </div>

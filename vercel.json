@@ -1,7 +1,18 @@
 {
+  "headers": [
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|resources/|\\.well-known/|manifest\\.webmanifest|sw\\.js|workbox-.*|.*\\.(?:png|svg|ico|pdf|js|css|json|webmanifest)).*)",
       "destination": "/index.html"
     }
   ]

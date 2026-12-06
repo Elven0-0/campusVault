@@ -126,3 +126,95 @@ html:not(.dark) .btn-ripple {
     display: none !important;
   }
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Futuristic Cyber-Academic Landing Utilities */
+.landing-cyber-grid {
+  background-image:
+    radial-gradient(rgba(0, 240, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 28px 28px, 84px 84px, 84px 84px;
+}
+
+.landing-glass {
+  background: linear-gradient(145deg, rgba(15, 23, 46, 0.72), rgba(9, 13, 31, 0.56));
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.landing-glass:hover {
+  border-color: rgba(0, 240, 255, 0.32);
+  box-shadow: 0 24px 60px -18px rgba(0, 240, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes fadeUpEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fadeUpEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Clean One-Page Formula Sheet Printing */
+@media print {
+  aside,
+  header,
+  nav,
+  .no-print,
+  .glass-mesh-bg,
+  #cursor-flashlight {
+    display: none !important;
+  }
+
+  body,
+  main {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .formula-print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+  }
+
+  .formula-print-sheet * {
+    color: #0f172a !important;
+    background: transparent !important;
+    border-color: #cbd5e1 !important;
+  }
+}

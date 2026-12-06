@@ -23,6 +23,8 @@ import {
   Layers,
   Columns2,
   Search,
+  ArrowLeft,
+  Wrench,
 } from 'lucide-react';
 import { INITIAL_RESOURCES, SUBJECTS } from './data/resources';
 import { AcademicResource, NavSection } from './types';
@@ -34,6 +36,10 @@ import { CalculatorsView } from './components/CalculatorsView';
 import { StudyArenaView } from './components/StudyArenaView';
 import { ComparePapersModal } from './components/ComparePapersModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { LandingPage } from './components/LandingPage';
+import { ActiveToolkitId, ToolsHubView } from './components/ToolsHubView';
 
 const STORAGE_KEYS = {
   read: 'campusvault_read_ids',
@@ -51,7 +57,16 @@ function readStoredList(key: string): string[] {
 }
 
 export default function App() {
+  const [showLanding, setShowLanding] = useState<boolean>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return !params.get('resource');
+    } catch {
+      return true;
+    }
+  });
   const [section, setSection] = useState<NavSection>('home');
+  const [activeTool, setActiveTool] = useState<ActiveToolkitId>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
@@ -281,6 +296,7 @@ export default function App() {
 
   const navItems: Array<{ id: NavSection; label: string; shortLabel: string; icon: React.ReactNode }> = [
     { id: 'home', label: 'All Resources', shortLabel: 'Home', icon: <Home className="w-4 h-4 shrink-0" /> },
+    { id: 'tools', label: 'Toolkit Hub', shortLabel: 'Tools', icon: <Wrench className="w-4 h-4 shrink-0" /> },
     { id: 'question-papers', label: 'Question Papers', shortLabel: 'PYQs', icon: <FileText className="w-4 h-4 shrink-0" /> },
     { id: 'lab-manuals', label: 'Lab Manuals', shortLabel: 'Labs', icon: <FlaskConical className="w-4 h-4 shrink-0" /> },
     { id: 'syllabus', label: 'Syllabus Library', shortLabel: 'Syllabus', icon: <BookOpen className="w-4 h-4 shrink-0" /> },
@@ -291,14 +307,38 @@ export default function App() {
   ];
 
   const mobileNavItems = navItems.filter((item) =>
-    ['home', 'exam-prep', 'calculators', 'study-arena', 'timetable'].includes(item.id)
+    ['home', 'tools', 'exam-prep', 'study-arena', 'timetable'].includes(item.id)
   );
 
   const showLibrary =
     section === 'home' || section === 'question-papers' || section === 'lab-manuals' || section === 'syllabus';
 
+  const handleLaunchApp = (targetSection?: NavSection) => {
+    if (targetSection) setSection(targetSection);
+    setShowLanding(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleReturnToLanding = () => {
+    setShowLanding(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  if (showLanding) {
+    return (
+      <>
+        <LandingPage
+          onLaunchApp={handleLaunchApp}
+          resourceCount={resources.length}
+          subjectCount={SUBJECTS.length}
+        />
+        <OfflineIndicator />
+      </>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-navy-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex bg-slate-50 dark:bg-navy-950 text-slate-900 dark:text-slate-100 animate-fade-up">
       <div className="glass-mesh-bg" aria-hidden="true"><div className="glass-orb glass-orb-1" /><div className="glass-orb glass-orb-2" /><div className="glass-orb glass-orb-3" /></div>
       <div id="cursor-flashlight" aria-hidden="true" />
       {/* Desktop Collapsible Sidebar */}
@@ -309,17 +349,21 @@ export default function App() {
       >
         <div className="p-4 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
           {!sidebarCollapsed && (
-            <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              onClick={handleReturnToLanding}
+              className="flex items-center gap-2.5 min-w-0 text-left group"
+              title="Back to Landing Page"
+            >
               <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-500/20">
                 <GraduationCap className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-sm font-extrabold tracking-tight truncate">CampusVault</h1>
+                <h1 className="text-sm font-extrabold tracking-tight truncate group-hover:text-indigo-500 transition-colors">CampusVault</h1>
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 truncate">
                   SRM KTR Portal
                 </p>
               </div>
-            </div>
+            </button>
           )}
           <button
             onClick={() => setSidebarCollapsed((c) => !c)}
@@ -348,7 +392,10 @@ export default function App() {
           {navItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => setSection(item.id)}
+              onClick={() => {
+                if (item.id === 'tools') setActiveTool(null);
+                setSection(item.id);
+              }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition whitespace-nowrap ${
                 section === item.id
                   ? 'bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-md shadow-indigo-500/20'
@@ -363,6 +410,15 @@ export default function App() {
         </nav>
 
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+          <button
+            onClick={handleReturnToLanding}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            title="Return to Landing Page"
+          >
+            <ArrowLeft className="w-4 h-4 text-cyan-500 shrink-0" />
+            {!sidebarCollapsed && <span>Landing Page</span>}
+          </button>
+          <PWAInstallButton collapsed={sidebarCollapsed} />
           <button
             onClick={() => setDarkMode((d) => !d)}
             className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -384,7 +440,11 @@ export default function App() {
       <main className="flex-1 min-w-0 pb-20 md:pb-10">
         {/* Top Mobile Bar */}
         <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-white/90 dark:bg-navy-900/90 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center gap-2">
+          <button
+            onClick={handleReturnToLanding}
+            className="flex items-center gap-2 text-left"
+            title="Back to Landing Page"
+          >
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white">
               <GraduationCap className="w-4 h-4" />
             </div>
@@ -392,8 +452,9 @@ export default function App() {
               <div className="text-sm font-extrabold leading-none">CampusVault</div>
               <div className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">SRM IST KTR</div>
             </div>
-          </div>
+          </button>
           <div className="flex items-center gap-1.5">
+            <PWAInstallButton compact />
             <button
               onClick={() => setCommandOpen(true)}
               className="p-2 rounded-lg text-slate-600 dark:text-slate-300"
@@ -696,6 +757,18 @@ export default function App() {
           {/* SRM Grade, GPA & Local Attendance Lab */}
           {section === 'calculators' && <CalculatorsView />}
 
+          {/* Engineering & Study Toolkit Hub */}
+          {section === 'tools' && (
+            <ToolsHubView
+              activeTool={activeTool}
+              onSelectTool={setActiveTool}
+              onNavigateSection={(target) => {
+                setActiveTool(null);
+                setSection(target);
+              }}
+            />
+          )}
+
           {/* Study Arena (Flashcards + Timed Exam Mode) */}
           {section === 'study-arena' && (
             <StudyArenaView
@@ -736,7 +809,10 @@ export default function App() {
         {mobileNavItems.map((item) => (
           <button
             key={item.id}
-            onClick={() => setSection(item.id)}
+            onClick={() => {
+              if (item.id === 'tools') setActiveTool(null);
+              setSection(item.id);
+            }}
             className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold ${
               section === item.id ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500'
             }`}
@@ -777,6 +853,10 @@ export default function App() {
         resources={resources}
         onClose={() => setCommandOpen(false)}
         onNavigate={(target) => setSection(target)}
+        onOpenToolkit={(tool) => {
+          setActiveTool(tool);
+          setSection('tools');
+        }}
         onOpenResource={(res) => setPreviewResource(res)}
         onSelectSubject={(code) => {
           setSubjectFilter(code);
@@ -784,6 +864,9 @@ export default function App() {
         }}
         onOpenCompare={() => setCompareOpen(true)}
       />
+
+      {/* Offline Mode Connectivity Indicator */}
+      <OfflineIndicator />
 
       {/* Admin Login Modal (never displays credentials) */}
       {adminLoginOpen && (

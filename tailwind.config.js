@@ -6,6 +6,8 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Outfit', 'Inter', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
         navy: {
@@ -13,6 +15,11 @@ export default {
           900: '#0B1120',
           850: '#0F172A',
           800: '#162033',
+        },
+        obsidian: {
+          950: '#050816',
+          900: '#090D1F',
+          850: '#0E1530',
         },
       },
     },

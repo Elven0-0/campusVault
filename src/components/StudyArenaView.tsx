@@ -28,6 +28,7 @@ type ArenaMode = 'flashcards' | 'exam-sim';
 
 const CARDS_KEY = 'campusvault_custom_flashcards_v1';
 const MASTERED_CARDS_KEY = 'campusvault_mastered_cards_v1';
+const LEITNER_KEY = 'campusvault_leitner_boxes_v1';
 const NOTES_KEY = 'campusvault_subject_scratchpad_v1';
 const FOCUS_STATS_KEY = 'campusvault_focus_stats_v1';
 
@@ -47,10 +48,19 @@ function loadJson<T>(key: string, fallback: T): T {
 
 const TIMER_PRESETS = [
   { id: 'pomodoro', label: 'Pomodoro', minutes: 25 },
+  { id: 'short-break', label: 'Short Break', minutes: 5 },
+  { id: 'long-break', label: 'Long Break', minutes: 15 },
   { id: 'deep', label: 'Deep Focus', minutes: 50 },
   { id: 'ct', label: 'Cycle Test', minutes: 90 },
   { id: 'endsem', label: 'SRM End-Sem', minutes: 180 },
 ] as const;
+
+const LEITNER_LABELS: Record<1 | 2 | 3 | 4, string> = {
+  1: 'Box 1 · Daily',
+  2: 'Box 2 · 2 Days',
+  3: 'Box 3 · 5 Days',
+  4: 'Box 4 · Mastered',
+};
 
 function playCompletionTone() {
   try {
@@ -78,8 +88,12 @@ export const StudyArenaView: React.FC<StudyArenaViewProps> = ({ resources, onOpe
 
   // Flashcards State
   const [subjectFilter, setSubjectFilter] = useState<string>('All');
+  const [boxFilter, setBoxFilter] = useState<0 | 1 | 2 | 3 | 4>(0);
   const [customCards, setCustomCards] = useState<FlashcardItem[]>(() => loadJson(CARDS_KEY, []));
   const [masteredIds, setMasteredIds] = useState<string[]>(() => loadJson(MASTERED_CARDS_KEY, []));
+  const [leitnerBoxes, setLeitnerBoxes] = useState<Record<string, 1 | 2 | 3 | 4>>(() =>
+    loadJson(LEITNER_KEY, {})
+  );
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [shuffleSeed, setShuffleSeed] = useState(0);
@@ -128,6 +142,14 @@ export const StudyArenaView: React.FC<StudyArenaViewProps> = ({ resources, onOpe
 
   useEffect(() => {
     try {
+      localStorage.setItem(LEITNER_KEY, JSON.stringify(leitnerBoxes));
+    } catch {
+      // ignore
+    }
+  }, [leitnerBoxes]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(NOTES_KEY, JSON.stringify(scratchpads));
     } catch {
       // ignore
@@ -171,11 +193,33 @@ export const StudyArenaView: React.FC<StudyArenaViewProps> = ({ resources, onOpe
 
   const allCards = useMemo(() => [...customCards, ...INITIAL_FLASHCARDS], [customCards]);
 
-  const activeDeck = useMemo(() => {
-    const filtered =
+  const getCardBox = (id: string): 1 | 2 | 3 | 4 => {
+    if (leitnerBoxes[id]) return leitnerBoxes[id];
+    return masteredIds.includes(id) ? 4 : 1;
+  };
+
+  const subjectCards = useMemo(
+    () =>
       subjectFilter === 'All'
         ? allCards
-        : allCards.filter((c) => c.subjectCode === subjectFilter);
+        : allCards.filter((c) => c.subjectCode === subjectFilter),
+    [allCards, subjectFilter]
+  );
+
+  const boxCounts = useMemo(() => {
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    subjectCards.forEach((c) => {
+      const b = leitnerBoxes[c.id] || (masteredIds.includes(c.id) ? 4 : 1);
+      counts[b]++;
+    });
+    return counts;
+  }, [subjectCards, leitnerBoxes, masteredIds]);
+
+  const activeDeck = useMemo(() => {
+    const filtered =
+      boxFilter === 0
+        ? subjectCards
+        : subjectCards.filter((c) => (leitnerBoxes[c.id] || (masteredIds.includes(c.id) ? 4 : 1)) === boxFilter);
     if (shuffleSeed === 0) return filtered;
     const copy = [...filtered];
     for (let i = copy.length - 1; i > 0; i--) {
@@ -183,7 +227,7 @@ export const StudyArenaView: React.FC<StudyArenaViewProps> = ({ resources, onOpe
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
-  }, [allCards, subjectFilter, shuffleSeed]);
+  }, [subjectCards, boxFilter, leitnerBoxes, masteredIds, shuffleSeed]);
 
   const safeIndex = activeDeck.length > 0 ? Math.min(cardIndex, activeDeck.length - 1) : 0;
   const currentCard = activeDeck[safeIndex] || null;
@@ -209,8 +253,26 @@ export const StudyArenaView: React.FC<StudyArenaViewProps> = ({ resources, onOpe
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  const toggleMastered = (id: string) => {
-    setMasteredIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const promoteLeitnerBox = (id: string) => {
+    const cur = getCardBox(id);
+    const next = Math.min(4, cur + 1) as 1 | 2 | 3 | 4;
+    setLeitnerBoxes((prev) => ({ ...prev, [id]: next }));
+    if (next === 4 && !masteredIds.includes(id)) {
+      setMasteredIds((prev) => [...prev, id]);
+    }
+    if (activeDeck.length > 1) {
+      setCardIndex((i) => (i + 1) % activeDeck.length);
+      setFlipped(false);
+    }
+  };
+
+  const demoteLeitnerBox = (id: string) => {
+    setLeitnerBoxes((prev) => ({ ...prev, [id]: 1 }));
+    setMasteredIds((prev) => prev.filter((x) => x !== id));
+    if (activeDeck.length > 1) {
+      setCardIndex((i) => (i + 1) % activeDeck.length);
+      setFlipped(false);
+    }
   };
 
   const handleCreateCard = (e: React.FormEvent) => {
@@ -348,6 +410,43 @@ export const StudyArenaView: React.FC<StudyArenaViewProps> = ({ resources, onOpe
               </div>
             </div>
 
+            {/* Leitner Spaced Repetition Boxes Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button
+                onClick={() => {
+                  setBoxFilter(0);
+                  setCardIndex(0);
+                  setFlipped(false);
+                }}
+                className={`p-2.5 rounded-xl text-left border transition-colors ${
+                  boxFilter === 0
+                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
+                }`}
+              >
+                <div className="text-[10px] font-semibold opacity-80">All Boxes</div>
+                <div className="text-sm font-mono font-bold tabular-nums">{subjectCards.length} cards</div>
+              </button>
+              {([1, 2, 3, 4] as const).map((b) => (
+                <button
+                  key={b}
+                  onClick={() => {
+                    setBoxFilter(b);
+                    setCardIndex(0);
+                    setFlipped(false);
+                  }}
+                  className={`p-2.5 rounded-xl text-left border transition-colors ${
+                    boxFilter === b
+                      ? 'bg-indigo-600 border-indigo-600 text-white'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
+                  }`}
+                >
+                  <div className="text-[10px] font-semibold opacity-80">{LEITNER_LABELS[b]}</div>
+                  <div className="text-sm font-mono font-bold tabular-nums">{boxCounts[b]} cards</div>
+                </button>
+              ))}
+            </div>
+
             {/* Add Custom Card Form */}
             {creatingCard && (
               <form onSubmit={handleCreateCard} className="rounded-2xl p-5 glass-card space-y-3">
@@ -427,6 +526,9 @@ export const StudyArenaView: React.FC<StudyArenaViewProps> = ({ resources, onOpe
                     <span>{currentCard.unit}</span>
                   </div>
                   <div className="flex items-center gap-3 font-mono tabular-nums">
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-cyan-400 text-[11px] font-semibold">
+                      Box {getCardBox(currentCard.id)}
+                    </span>
                     <span>
                       Card {safeIndex + 1} / {activeDeck.length}
                     </span>
@@ -494,23 +596,27 @@ export const StudyArenaView: React.FC<StudyArenaViewProps> = ({ resources, onOpe
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={() => setFlipped((f) => !f)}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      className="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
-                      {flipped ? 'Show Question' : 'Flip Card'}
+                      {flipped ? 'Question' : 'Flip'}
                     </button>
                     <button
-                      onClick={() => toggleMastered(currentCard.id)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap ${
-                        masteredIds.includes(currentCard.id)
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                      }`}
+                      onClick={() => demoteLeitnerBox(currentCard.id)}
+                      className="px-3 py-2 rounded-xl text-xs font-semibold border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 whitespace-nowrap"
+                    >
+                      Again → Box 1
+                    </button>
+                    <button
+                      onClick={() => promoteLeitnerBox(currentCard.id)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors whitespace-nowrap"
                     >
                       <Check className="w-3.5 h-3.5" />
-                      {masteredIds.includes(currentCard.id) ? 'Mastered' : 'Mark Mastered'}
+                      {getCardBox(currentCard.id) < 4
+                        ? `Got It → Box ${getCardBox(currentCard.id) + 1}`
+                        : 'Mastered (Box 4)'}
                     </button>
                   </div>
                 </div>

@@ -7,6 +7,7 @@ export type NavSection =
   | 'exam-prep'
   | 'calculators'
   | 'study-arena'
+  | 'tools'
   | 'admin';
 
 export type ResourceCategory = 'Question Paper' | 'Lab Manual' | 'Syllabus';
