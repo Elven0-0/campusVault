@@ -37,6 +37,7 @@ import { StudyArenaView } from './components/StudyArenaView';
 import { ComparePapersModal } from './components/ComparePapersModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { PWAInstallBanner } from './components/PWAInstallBanner';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { LandingPage } from './components/LandingPage';
 import { ActiveToolkitId, ToolsHubView } from './components/ToolsHubView';
@@ -332,6 +333,7 @@ export default function App() {
           resourceCount={resources.length}
           subjectCount={SUBJECTS.length}
         />
+        <PWAInstallBanner />
         <OfflineIndicator />
       </>
     );
@@ -864,6 +866,9 @@ export default function App() {
         }}
         onOpenCompare={() => setCompareOpen(true)}
       />
+
+      {/* Automatic App Install Notification Banner */}
+      <PWAInstallBanner aboveBottomNav />
 
       {/* Offline Mode Connectivity Indicator */}
       <OfflineIndicator />
